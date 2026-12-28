@@ -6,7 +6,7 @@ This is how the factory looks now. It lives in `public/`: `style.css` has the co
 
 ![The main screen, with sample tickets](images/roster-built-dark.png)
 
-Also in [light](images/roster-built-light.png). The [first draft](mockups/2-graphite-daylight-roster.html) is kept as it was.
+Also in [light](images/roster-built-light.png). A ticket page: [dark](images/roster-ticket-dark.png), [light](images/roster-ticket-light.png). The [first draft](mockups/2-graphite-daylight-roster.html) is kept as it was.
 
 ## Principles
 
@@ -79,6 +79,17 @@ All text and background pairs checked reach at least 4.5:1. The lowest are quiet
 | Day headings, station names, details | Geist | 13px, quiet text | 400 |
 | Code | Geist Mono | 12.5px, line height 1.6 | 400 |
 
+Ticket pages are read, not scanned, so their type is larger. Sizes are in rem, so the browser's own text size counts.
+
+| On a ticket page | Size | Weight |
+|---|---|---|
+| Ticket title | 22px, or 20px in the narrowest window | 500 |
+| Section headings and questions | 18px | 500 |
+| Text, requirement numbers, tabs | 16px, line height 1.65, lines up to 608px (about 75 characters) | 400, or 500 for names |
+| Labels, details, code | 14px | 400 |
+
+The Review tab puts each requirement beside what the reviewer says, with its tests and code below. The Ticket tab has names on the left, as in Settings. Ticket text and agent messages show headings, lists, code and bold; anything else stays as written.
+
 Letter spacing is -0.008em, and 0 in code. The fonts are in `public/` under the SIL Open Font License, because the pages may only load their own files.
 
 ## Shape and spacing
@@ -109,6 +120,7 @@ It answers "what should I look at next?" and is always there. An area with nothi
 ## Behaviour
 
 - One question is open at a time. After an answer, the next one opens.
+- Light or dark is chosen at the bottom of the sidebar, at the top right when the sidebar is a strip, or below the page in the narrowest window. The system decides until someone picks one; the choice is kept in that browser. Colours are written once in `style.css` as `light-dark(light, dark)`.
 - Every page opens in the same window. Going back finds the list where you left it, with half-written answers and settings kept. Cmd-click still opens a tab.
 - When the factory stops, a banner says so and the agents stop blinking. On return, the page fetches the chat messages it missed.
 - Saving one part of Settings leaves the rest as you typed it.

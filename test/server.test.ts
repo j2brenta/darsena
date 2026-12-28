@@ -51,7 +51,7 @@ test('every file a page needs is served with the right type', async () => {
   const TYPE: Record<string, RegExp> = { js: /javascript/, css: /css/, svg: /svg/, woff2: /^font\/woff2$/ };
   for (const page of ['/', '/needs-you', '/ready', '/settings', '/t/1']) assert.match((await get(page)).text, /app\.js/);
   const files = [...(await get('/')).text.matchAll(/(?:href|src)="(\/[\w.-]+)"/g)].map((m) => m[1]!);
-  files.push('/dom.js', '/roster.js', ...[...((await get('/fonts.css')).text + (await get('/style.css')).text).matchAll(/url\(([\w.-]+)\)/g)].map((m) => `/${m[1]}`));
+  files.push('/theme.js', '/lib.js', '/next.js', '/dom.js', '/roster.js', ...[...((await get('/fonts.css')).text + (await get('/style.css')).text).matchAll(/url\(([\w.-]+)\)/g)].map((m) => `/${m[1]}`));
   assert.ok(files.length >= 11);
   for (const file of files) {
     const { status, type } = await get(file);

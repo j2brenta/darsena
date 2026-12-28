@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { act, api, clock, dayName, inline, money, OFFLINE, plural, safeLink, span, stamp } from './lib.js';
+import { act, api, clock, dayName, inline, money, OFFLINE, plural, safeLink, span, stamp, prose } from './lib.js';
 import { nextPanel } from './next.js';
 import { character, DOING, holder, icon, isReady, PLACES, ROLES, sidebar } from './roster.js';
 
@@ -39,7 +39,7 @@ function questionCard(q, onTicketPage = false) {
   label();
   const when = dayName(q.created) === 'Today' ? clock(q.created) : stamp(q.created);
   return h('details', { className: 'ask', name: 'questions' },
-    h('summary', {}, character(q.role ?? 'factory', 'need'), h('span', {}, h('small', {}, `${q.role ? ROLES[q.role] : 'The factory stopped'}${onTicketPage ? '' : `, ${q.ref}`}, ${when}`), h('h3', {}, inline(q.problem)))),
+    h('summary', {}, character(q.role ?? 'factory', 'need'), h('span', {}, h('small', {}, `${q.role ? ROLES[q.role] : 'The factory stopped'}${onTicketPage ? '' : `, ${q.ref}`}, ${when}`), h(onTicketPage ? 'h2' : 'h3', {}, inline(q.problem)))),
     h('form', { onsubmit: (e) => { e.preventDefault(); act(send, problem, () => api('POST', `/api/questions/${q.id}/answer`, { choice, text: note.value })); } },
       !onTicketPage && h('a', { href: `/t/${q.session}` }, `Open ${q.title === q.ref ? 'the ticket' : q.title}`),
       q.context && h('div', { className: 'context', tabIndex: 0 }, inline(q.context)),
@@ -149,11 +149,6 @@ function home(root) {
   return refresh;
 }
 
-/** Enough Markdown to read agent messages: code blocks, inline code and bold. */
-function prose(text) {
-  return text.split(/```[^\n]*\n([\s\S]*?)```/).map((part, i) => i % 2 ? h('pre', {}, part.trimEnd()) : part.trim() && h('div', { className: 'say' },
-    inline(part.trim())));
-}
 function toolLine(b, dir) {
   let input = {};
   try { input = JSON.parse(b.input); } catch { /* cut short because it was long */ }
@@ -173,16 +168,17 @@ function ticket(root, id) {
   const body = h('div', { className: 'body' }, problem, facts, track, asks, tabs, pane), opened = new Set();
   const back = h('a', { className: 'back', href: cameFrom, 'aria-label': 'Back to the list' }, icon('back'));
   page(root, 'tickets', [back, who, title, acts], side, body);
+  root.querySelector('.panel').classList.add('reading');
 
   function addEvent(e) {
     const b = e.body;
     if (e.kind === 'prompt') talk.append(h('details', { className: 'sent' }, h('summary', {}, `Factory to agent, ${clock(e.ts)}`), h('pre', {}, b.text)));
-    else if (e.kind === 'text') { const d = h('div', { className: b.nested ? 'nested stack' : 'stack' }); d.append(...prose(b.text).filter(Boolean)); talk.append(d); }
+    else if (e.kind === 'text') { const d = prose(b.text); if (b.nested) d.classList.add('nested'); talk.append(d); }
     else if (e.kind === 'tool') { const t = toolLine(b, s.worktree); tools.set(b.id, t); talk.append(t); }
     else if (e.kind === 'result') { const t = tools.get(b.id); (t ?? talk).append(h('pre', {}, b.text || '(no output)')); if (b.error && t) t.firstChild.append(h('span', { className: 'problem' }, ' failed')); }
     else if (e.kind === 'denied') talk.append(h('p', { className: 'soft' }, `${b.tool} was refused: agents may only edit the working copy and run the configured commands.`));
     else if (e.kind === 'error') talk.append(h('p', { className: 'problem' }, b.text));
-    else if (e.kind === 'output') talk.append(h('div', { className: 'final' }, h('h3', {}, b.status === 'done' ? 'Result' : 'Stopped to ask'), ...prose(b.summary ?? '').filter(Boolean), h('details', {}, h('summary', { className: 'soft' }, 'Full result'), h('pre', {}, JSON.stringify(b, null, 2)))));
+    else if (e.kind === 'output') talk.append(h('div', { className: 'final' }, h('h2', {}, b.status === 'done' ? 'Result' : 'Stopped to ask'), prose(b.summary ?? ''), h('details', {}, h('summary', { className: 'soft' }, 'Full result'), h('pre', {}, JSON.stringify(b, null, 2)))));
   }
   async function showRun(run) {
     if (!run) return talk.replaceChildren(h('p', { className: 'soft' }, 'No agent has started on this ticket yet.'));
@@ -211,16 +207,16 @@ function ticket(root, id) {
       const a = x.lines[0]?.n, z = x.lines.at(-1)?.n, name = a ? `${x.file}:${a}${z > a ? `-${z}` : ''}` : x.file;
       return h('figure', {}, h('figcaption', {}, repo && a && s.status === 'done' ? h('a', { href: `${repo}/blob/${r.sha}/${x.file.split('/').map(encodeURIComponent).join('/')}#L${a}-L${z}`, target: '_blank', rel: 'noreferrer' }, name) : h('b', {}, name), x.note && h('span', {}, inline(x.note))), x.lines.length > 0 && codeLines(x.lines));
     };
-    const side = (title, items, none) => h('div', { className: 'part' }, h('h4', {}, title), items.length ? items.map(piece) : h('p', {}, h('span', { className: 'look' }, none)));
+    const side = (title, items, none) => h('div', { className: `part ${title === 'Code' ? 'sources' : 'tests'}` }, h('h4', {}, title), items.length ? items.map(piece) : h('p', {}, h('span', { className: 'look' }, none)));
     const open = r.requirements.filter((q) => !q.tests.length || !q.code.length || q.missing.length).map((q) => q.id);
     return h('div', { className: 'stack' },
       h('div', { className: 'lead' }, !r.sha
         ? h('p', {}, 'This ticket was reviewed before the factory recorded line numbers, so only the reviewer’s words are here. Use Changes to see the code.')
         : [h('p', {}, open.length ? [h('span', { className: 'look' }, 'Look closely at'), ' ', open.map((x, i) => [i > 0 && ', ', h('a', { href: `#${x}` }, x)]), '. The reviewer pointed to no test, no code, or lines that do not exist.'] : `The reviewer pointed to a test and code for ${r.requirements.length === 1 ? 'the requirement' : `all ${r.requirements.length} requirements`}. Check that each one shows what it claims.`),
           h('p', { className: 'soft' }, `Version ${r.sha.slice(0, 7)}. Green line numbers are new or edited in this change.${s.status === 'done' ? '' : ' The ticket has not finished, so this may not be the final version.'}`)]),
-      r.requirements.map((q) => h('section', { id: q.id, className: `req${r.sha ? '' : ' words'}` }, h('div', { className: 'claim' }, h('h3', {}, q.id), h('p', {}, inline(q.text)), q.evidence && h('p', { className: 'soft' }, 'Reviewer: ', inline(q.evidence)), q.missing.length > 0 && h('p', { className: 'problem' }, `The reviewer also cited lines that do not exist: ${q.missing.join(', ')}`)),
+      r.requirements.map((q) => h('section', { id: q.id, className: 'req' }, h('h2', {}, q.id), h('p', { className: 'claim' }, inline(q.text)), h('div', { className: 'said' }, q.evidence && h('p', { className: 'soft' }, 'Reviewer: ', inline(q.evidence)), q.missing.length > 0 && h('p', { className: 'problem' }, `The reviewer also cited lines that do not exist: ${q.missing.join(', ')}`)),
         r.sha && side('Tests', q.tests, 'No test cited'), r.sha && side('Code', q.code, 'No code cited'))),
-      r.sha && h('section', { className: 'loose' }, h('h3', {}, 'Changed code that no requirement points to'),
+      r.sha && h('section', { className: 'loose' }, h('h2', {}, 'Changed code that no requirement points to'),
         h('p', { className: 'soft' }, r.loose.length ? 'It may be supporting code, or something the ticket did not ask for.' : 'None. Every changed production line is shown above, apart from imports and brackets.'), r.loose.map(piece)));
   }
 
@@ -242,9 +238,10 @@ function ticket(root, id) {
       return chat;
     }],
     ticket: ['Ticket', () => {
-      const list = (title, items) => items?.length ? h('section', {}, h('h3', {}, title), h('ul', {}, items.map((x) => h('li', {}, x)))) : null;
-      return h('div', { className: 'stack' }, list('Requirements', s.requirements?.map((r) => `${r.id}: ${r.text}`)), list('Your decisions', s.decisions), list('Locked test files', s.testFiles), list('Minor review notes, not fixed', s.nits?.map((n) => `${n.title}${n.file ? ` (${n.file})` : ''}: ${n.detail}`)),
-        h('section', {}, h('h3', {}, 'Ticket text'), s.ticket ? h('pre', {}, [s.ticket.body, s.ticket.comments && `Comments\n\n${s.ticket.comments}`].filter(Boolean).join('\n\n')) : h('p', { className: 'soft' }, 'Not read yet.')));
+      const list = (title, items, row) => items?.length ? h('section', {}, h('h2', {}, title), h('ul', {}, items.map((x) => h('li', {}, row(x))))) : null;
+      return h('div', { className: 'about' }, list('Requirements', s.requirements, (r) => h('div', { className: 'point' }, h('b', {}, r.id), h('p', {}, inline(r.text)))), list('Your decisions', s.decisions, inline), list('Locked test files', s.testFiles, (f) => h('code', {}, f)),
+        list('Minor review notes, not fixed', s.nits, (n) => [h('b', {}, inline(n.title)), n.file && h('small', {}, n.file), h('p', {}, inline(n.detail))]),
+        h('section', {}, h('h2', {}, 'Ticket text'), s.ticket ? h('div', { className: 'stack' }, prose(s.ticket.body), s.ticket.comments && [h('h2', {}, 'Comments'), prose(s.ticket.comments)]) : h('p', { className: 'soft' }, 'Not read yet.')));
     }],
     checks: ['Test and lint runs', () => h('div', { className: 'stack' }, s.checks.length ? [...s.checks].reverse().map((c) => h('details', { className: 'checkrow', open: opened.has(c.id), ontoggle: (e) => (e.target.open ? opened.add(c.id) : opened.delete(c.id)) }, h('summary', {}, h('span', { className: `res ${c.ok ? 'good' : 'bad'}` }, c.ok ? 'Passed' : 'Failed'), h('span', {}, c.name), h('span', { className: 'soft num' }, `${clock(c.started)}, ${span(c.ended - c.started)}`)), h('pre', {}, `$ ${c.command}\n\n${c.output}`))) : h('p', { className: 'soft' }, 'Nothing has been run yet.'))],
     diff: ['Changes', () => {

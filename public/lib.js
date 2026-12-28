@@ -28,3 +28,24 @@ export async function act(button, problem, fn) {
 
 /** Inline code and bold; everything else stays as written. */
 export const inline = (text) => text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).map((t) => t.startsWith('`') && t.length > 2 ? h('code', {}, t.slice(1, -1)) : t.startsWith('**') && t.length > 4 ? h('b', {}, t.slice(2, -2)) : t);
+
+/** Enough Markdown to read tickets and agent messages: code blocks, headings, lists, inline code and bold. */
+export function prose(text) {
+  const out = h('div', { className: 'prose' });
+  text.split(/```[^\n]*\n([\s\S]*?)```/).forEach((part, i) => {
+    if (i % 2) return out.append(h('pre', {}, part.trimEnd()));
+    let list = null, open = null; // `open` takes the lines that continue a paragraph or a list item
+    for (const line of part.split('\n')) {
+      const title = /^#{1,6}\s+(.+)/.exec(line), item = /^(\s*)([-*]|\d+[.)])\s+(.+)/.exec(line);
+      if (!line.trim()) open = null;
+      else if (title) { out.append(h('h3', {}, inline(title[1]))); list = open = null; }
+      else if (item) {
+        const tag = /\d/.test(item[2]) ? 'ol' : 'ul';
+        if (list?.localName !== tag) out.append(list = h(tag, {}));
+        list.append(open = h('li', { className: item[1].length > 1 ? 'deep' : '', value: tag === 'ol' && parseInt(item[2], 10) }, inline(item[3])));
+      } else if (open) open.append('\n', ...inline(line.trim()));
+      else { out.append(open = h('p', {}, inline(line))); list = null; }
+    }
+  });
+  return out;
+}

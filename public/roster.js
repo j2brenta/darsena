@@ -42,12 +42,29 @@ export function holder(s, questions) {
 export const isReady = (s) => s.status === 'done' && !s.pr_state && !s.cleared;
 
 const ICONS = {
+  light: '<circle cx="8" cy="8" r="2.800"/><path d="M8 1.800v1.200M8 13v1.200M1.800 8H3M13 8h1.200M3.600 3.600l.900.900M11.500 11.500l.900.900M12.400 3.600l-.900.900M4.500 11.500l-.900.900"/>', dark: '<path d="M13.500 9.600A5.900 5.900 0 0 1 6.400 2.500a5.900 5.900 0 1 0 7.100 7.100z"/>',
   back: '<path d="M13 8H3.500M7.500 4 3.500 8l4 4"/>',
   tickets: '<path d="M2.5 4h11M2.5 8h11M2.5 12h7"/>', needs: '<path d="M2.5 9.5 4 3.5h8l1.5 6v3h-11zM2.5 9.5H6l1 1.5h2l1-1.5h3.500"/>',
   ready: '<circle cx="8" cy="8" r="5.500"/><path d="m5.700 8.200 1.600 1.600 3-3.400"/>', settings: '<path d="M2.500 5h6M11.500 5h2M2.500 11h2M7.500 11h6"/><circle cx="10" cy="5" r="1.500"/><circle cx="6" cy="11" r="1.500"/>',
 };
 export const icon = (name) => drawing(ICONS[name], 16, 16, 'icon');
 export const PLACES = { '/': 'tickets', '/needs-you': 'needs', '/ready': 'ready', '/settings': 'settings' };
+
+/* Light or dark. The system decides until someone picks one; the choice is kept in this browser. */
+const night = matchMedia('(prefers-color-scheme: dark)'), html = document.documentElement, switches = [];
+const showTheme = () => { const now = html.dataset.theme || (night.matches ? 'dark' : 'light'); for (const [name, b] of switches) b.setAttribute('aria-pressed', String(name === now)); };
+night.addEventListener('change', showTheme);
+addEventListener('storage', (e) => { if (e.key === 'theme') { html.dataset.theme = e.newValue ?? ''; showTheme(); } });
+function themeSwitch() {
+  const option = (name, label) => {
+    const b = h('button', { type: 'button', title: label, 'aria-label': label, onclick: () => { html.dataset.theme = name; try { localStorage.setItem('theme', name); } catch { /* kept until the page closes */ } showTheme(); } }, icon(name), h('span', {}, label));
+    switches.push([name, b]);
+    return b;
+  };
+  const el = h('div', { className: 'themes', role: 'group', 'aria-label': 'Theme' }, option('light', 'Light'), option('dark', 'Dark'));
+  showTheme();
+  return el;
+}
 
 /** The same on every page: where to go, and what each agent is doing. */
 export function sidebar() {
@@ -56,7 +73,7 @@ export function sidebar() {
   const agents = h('ul', { className: 'agents' });
   const el = h('aside', { className: 'side' },
     h('nav', { className: 'places', 'aria-label': 'Main' }, link('/', 'tickets', 'Tickets'), link('/needs-you', 'needs', 'Needs you'), link('/ready', 'ready', 'Ready'), link('/settings', 'settings', 'Settings')),
-    h('section', { className: 'team', 'aria-label': 'Agents' }, h('h2', {}, 'Agents'), agents));
+    h('section', { className: 'team', 'aria-label': 'Agents' }, h('h2', {}, 'Agents'), agents), themeSwitch());
   let drawn = '';
   return {
     el,
