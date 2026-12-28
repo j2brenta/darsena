@@ -221,7 +221,7 @@ server.listen(PORT, '127.0.0.1', async () => {
   tick();
   // GitHub is only asked while someone has a page open.
   setInterval(() => { if (bus.listenerCount('push')) void checkPrs(); }, 120_000).unref();
-  console.log(`Software factory: http://localhost:${PORT}\nData: ${DATA}`);
+  console.log(`Darsena: http://localhost:${PORT}\nData: ${DATA}`);
 });
 
 let leaving = false;

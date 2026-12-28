@@ -119,7 +119,7 @@ function home(root) {
 
   function draw() {
     const { sessions, questions, repos, settings } = state, place = where(), [name, keep, none, hint] = LISTS[place];
-    if (root.isConnected) document.title = `${unanswered(state)}Software factory`;
+    if (root.isConnected) document.title = `${unanswered(state)}Darsena`;
     side.at(place); side.draw(state);
     title.textContent = name;
     slots.textContent = `${state.running} of ${plural(settings.concurrency, 'slot', 'slots')} busy`;

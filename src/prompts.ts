@@ -83,6 +83,6 @@ export function prBody(s: Session, checks: string[]): string {
     `## Requirements\n\n${(d.requirements ?? []).map((r) => `- ${r.id}: ${r.text}`).join('\n')}`,
     d.decisions?.length ? `## Decisions made along the way\n\n${list(d.decisions)}` : '',
     `## Checks run\n\n${list(checks)}`,
-    'Built and reviewed by agents in the software factory. It needs a human review before merge.',
+    'Built and reviewed by agents in Darsena, a software factory. It needs a human review before merge.',
   ].filter(Boolean).join('\n\n');
 }

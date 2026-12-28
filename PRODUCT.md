@@ -52,7 +52,7 @@ These four parts stay in any redesign:
 
 ## Brand Commitments
 
-- The name is "Software factory".
+- The name is "Darsena" (since 29 December 2026; before that, "Software factory"). "The factory" stays as the everyday word for what it does. The data folder `~/.software-factory`, the `FACTORY_` settings and the `factory/` branches keep their names, so existing tickets keep working.
 - The voice is plain and direct: sentence case, everyday words, and buttons that say what happens.
 - The owner finds Linear, Grok Bot and Antigravity elegant and well balanced. The chosen visual direction is Roster, described in `docs/design/roster.md`. It is built into `public/`.
 

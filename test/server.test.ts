@@ -12,7 +12,7 @@ const f = await factory();
 let child: ChildProcess;
 const boot = async () => {
   child = spawn(process.execPath, [join(import.meta.dirname, '../src/server.ts')], { env: process.env, stdio: ['ignore', 'pipe', 'inherit'] });
-  await new Promise<void>((ok, bad) => { child.stdout!.on('data', (d) => String(d).includes('Software factory') && ok()); child.on('exit', (c) => bad(new Error(`exit ${c}`))); });
+  await new Promise<void>((ok, bad) => { child.stdout!.on('data', (d) => String(d).includes('Darsena') && ok()); child.on('exit', (c) => bad(new Error(`exit ${c}`))); });
 };
 after(() => child?.kill('SIGKILL'));
 
@@ -38,7 +38,7 @@ test('other websites cannot reach the server', async () => {
   assert.equal((await call('GET', '/api/state', undefined, { host: 'evil.example' })).status, 403);
   assert.equal((await call('POST', '/api/sessions', {}, { origin: 'https://evil.example' })).status, 403);
   assert.equal((await call('POST', '/api/sessions', {}, { 'content-type': 'text/plain' })).status, 403);
-  for (const p of ['/../package.json', '/%2e%2e/package.json', '/..%2fpackage.json']) assert.doesNotMatch(String((await call('GET', p)).body), /software-factory",/);
+  for (const p of ['/../package.json', '/%2e%2e/package.json', '/..%2fpackage.json']) assert.doesNotMatch(String((await call('GET', p)).body), /"name": "darsena"/);
 });
 
 test('every file a page needs is served with the right type', async () => {

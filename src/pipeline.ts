@@ -424,7 +424,7 @@ async function drive(id: number, signal: AbortSignal): Promise<void> {
       });
       s.status = 'waiting';
       c.log(ask.questions.length > 1 ? `${ask.questions.length} questions for you` : `Question for you: ${ask.questions[0].problem}`);
-      notify('The factory needs you', `${s.data.ticket ? prefix(s) : ''}${ask.questions[0].problem}`);
+      notify('Darsena needs you', `${s.data.ticket ? prefix(s) : ''}${ask.questions[0].problem}`);
     }
     c.save();
   }
