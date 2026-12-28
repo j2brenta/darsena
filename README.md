@@ -1,4 +1,4 @@
-# Software factory
+# Darsena - Software factory
 
 Takes an analyzed Jira or Linear ticket to a reviewed pull request, using Claude Code agents. It stops only to ask you something, and it never merges.
 
